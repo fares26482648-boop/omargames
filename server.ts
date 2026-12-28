@@ -126,6 +126,12 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'tkdr-recomp.pages.dev',
   'openhaloce.com',
   'mcraft.fun',
+  'phoboslab.org',
+  'nzp.gay',
+  'd07riv.github.io',
+  'heyitsheart.github.io',
+  'xproger.github.io',
+  'jcw87.github.io',
 ]);
 
 const ALLOWED_COVER_HOSTS = new Set([
@@ -139,6 +145,12 @@ const ALLOWED_SOURCE_HOSTS = new Set([
   'gamemonetize.com',
   'github.com',
   'pes13.optijuegos.net',
+  'phoboslab.org',
+  'nzp.gay',
+  'd07riv.github.io',
+  'heyitsheart.github.io',
+  'xproger.github.io',
+  'jcw87.github.io',
 ]);
 
 function readCatalog(): CatalogPayload {
