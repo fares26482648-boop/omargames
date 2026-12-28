@@ -115,11 +115,14 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'html5.gamemonetize.co',
   'html5.gamemonetize.com',
   'fiveplay.lol',
+  'vc.fiveplay.lol',
+  'gta3.fiveplay.lol',
   'raw.githack.com',
   'm1stermo.github.io',
   'joncodeofficial.github.io',
   'pes11.optijuegos.net',
   'pes6.optijuegos.net',
+  'pes13.optijuegos.net',
   'tkdr-recomp.pages.dev',
   'openhaloce.com',
   'mcraft.fun',
@@ -135,6 +138,7 @@ const ALLOWED_SOURCE_HOSTS = new Set([
   'tabplay.io',
   'gamemonetize.com',
   'github.com',
+  'pes13.optijuegos.net',
 ]);
 
 function readCatalog(): CatalogPayload {
@@ -150,14 +154,22 @@ function readCatalog(): CatalogPayload {
         try {
           const e = new URL(g.embedUrl);
           const s = new URL(g.sourceUrl);
-          const c = new URL(g.coverImage);
+          const isLocalCover =
+            typeof g.coverImage === 'string' &&
+            g.coverImage.startsWith('/src/assets/images/') &&
+            !g.coverImage.includes('..');
+          const hasValidCover = isLocalCover
+            ? true
+            : (() => {
+                const c = new URL(g.coverImage);
+                return c.protocol === 'https:' && ALLOWED_COVER_HOSTS.has(c.hostname.toLowerCase());
+              })();
           return (
             e.protocol === 'https:' &&
             ALLOWED_EMBED_HOSTS.has(e.hostname.toLowerCase()) &&
             s.protocol === 'https:' &&
             ALLOWED_SOURCE_HOSTS.has(s.hostname.toLowerCase()) &&
-            c.protocol === 'https:' &&
-            ALLOWED_COVER_HOSTS.has(c.hostname.toLowerCase())
+            hasValidCover
           );
         } catch {
           return false;
