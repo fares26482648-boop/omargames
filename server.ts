@@ -368,6 +368,8 @@ async function startServer() {
           games = games.filter((g) => (g as GameRecord & { isRealistic?: boolean }).isRealistic);
         } else if (category === 'playstation') {
           games = games.filter((g) => (g as GameRecord & { isPlayStation?: boolean }).isPlayStation);
+        } else if (category === 'direct') {
+          games = games.filter((g) => !(g as GameRecord & { externalOnly?: boolean }).externalOnly);
         } else {
           games = games.filter((g) => g.category === category);
         }

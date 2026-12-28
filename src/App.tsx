@@ -343,6 +343,10 @@ export default function App() {
   }, [lang, syncing]);
 
   // Derived shelves
+  const directGames = useMemo(
+    () => effectiveGames.filter((g) => !g.externalOnly),
+    [effectiveGames]
+  );
   const playstationGames = useMemo(
     () =>
       effectiveGames.filter(
@@ -379,6 +383,7 @@ export default function App() {
     const q = deferredQuery.trim().toLowerCase();
     return effectiveGames.filter((game) => {
       if (selectedFilter === 'popular' && !game.isPopular) return false;
+      if (selectedFilter === 'direct' && game.externalOnly) return false;
       if (
         selectedFilter === 'playstation' &&
         !game.isPlayStation &&
@@ -396,6 +401,7 @@ export default function App() {
       }
       if (
         selectedFilter !== 'all' &&
+        selectedFilter !== 'direct' &&
         selectedFilter !== 'playstation' &&
         selectedFilter !== 'popular' &&
         selectedFilter !== 'gta' &&
@@ -686,6 +692,7 @@ export default function App() {
                     <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
                       {(
                         [
+                          { key: 'direct', label: t.directFilter },
                           { key: 'playstation', label: t.playstationFilter },
                           { key: 'realistic', label: t.realisticFilter },
                           { key: 'gta', label: t.gtaFilter },
@@ -710,6 +717,21 @@ export default function App() {
                         </button>
                       ))}
                     </div>
+
+                    {directGames.length > 0 && (
+                      <GameShelf
+                        id="direct"
+                        title={t.sectionDirect}
+                        games={directGames}
+                        lang={lang}
+                        favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
+                        onSelect={handleSelectGame}
+                        onToggleFavorite={toggleFavorite}
+                        onViewAll={() => handleViewCategory('direct')}
+                        priorityCount={6}
+                      />
+                    )}
 
                     {playstationGames.length > 0 && (
                       <GameShelf
@@ -906,6 +928,8 @@ export default function App() {
                       <h1 className="text-2xl font-bold text-white sm:text-3xl">
                         {selectedFilter === 'popular'
                           ? t.sectionPopular
+                          : selectedFilter === 'direct'
+                          ? t.sectionDirect
                           : selectedFilter === 'playstation'
                           ? t.sectionPlayStation
                           : selectedFilter === 'realistic'
