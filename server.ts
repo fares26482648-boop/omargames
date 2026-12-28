@@ -153,6 +153,9 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'soulcalibur2online.cc',
   'outbreakweb.com',
   'bigpicture.playtab.fun',
+  'godhand.gamingretro.online',
+  'playtab.st',
+  'sto1.playtab.st',
 ]);
 
 const ALLOWED_COVER_HOSTS = new Set([
@@ -174,6 +177,7 @@ const ALLOWED_SOURCE_HOSTS = new Set([
   'heyitsheart.github.io',
   'xproger.github.io',
   'jcw87.github.io',
+  'playtab.st',
 ]);
 
 function readCatalog(): CatalogPayload {
