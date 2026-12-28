@@ -264,11 +264,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
       const host = typeof window !== 'undefined' ? window.location.hostname : '';
-      console.error('Google Sign-In error:', code || err);
-
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError('');
-      } else if (code === 'auth/unauthorized-domain') {
+        return;
+      }
+
+      console.error('Google Sign-In error:', code || err);
+
+      if (code === 'auth/unauthorized-domain') {
         setAuthError(
           `هذا النطاق غير مصرح به لتسجيل الدخول بجوجل في إعدادات Firebase. أضف (${host}) داخل Firebase Console → Authentication → Settings → Authorized domains.`
         );
