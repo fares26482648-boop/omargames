@@ -73,7 +73,7 @@ async function testConnection() {
       try {
         const probeUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/appConfig/main?key=${firebaseConfig.apiKey}`;
         const res = await fetch(probeUrl);
-        if (res.ok || res.status === 403) {
+        if (res.ok || res.status === 403 || res.status === 404) {
           console.warn(
             'Firestore REST endpoint is reachable, but the real-time WebChannel stream timed out (check network, proxy, VPN, or browser extensions).'
           );

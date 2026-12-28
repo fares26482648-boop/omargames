@@ -1,7 +1,7 @@
 # Security Specification — Omar Game Emulator
 
 ## 1. Data Invariants
-1. Only verified admin (`fares26482648@gmail.com` with `email_verified == true` or UID present in `/admins/{uid}`) may grant/revoke admin roles, approve/reject subscription requests, activate subscriptions, ban users, edit `appConfig`, edit `gameOverrides`, or manage `customGames`.
+1. Only verified admin (`hazataame@gmail.com` with `email_verified == true` or UID present in `/admins/{uid}`) may grant/revoke admin roles, approve/reject subscription requests, activate subscriptions, ban users, edit `appConfig`, edit `gameOverrides`, or manage `customGames`.
 2. Users may ONLY read/create/update their own `/users/{uid}` document and CANNOT alter `role`, `subscriptionStatus`, `subscriptionExpiresAt`, `banned`, `uid`, or `createdAt`.
 3. Users may ONLY submit `/subscriptionRequests/{id}` with `status == 'pending'`, `amountEgp == 30`, `durationDays == 7`, and `userId == request.auth.uid`. They CANNOT self-approve requests or list other users' requests.
 4. All `appConfig`, `gameOverrides`, and `customGames` writes require `isAdmin()`, strict key sets (`hasAll`/`hasOnly`), server timestamps (`request.time`), and `https://` URLs on custom game embeds/covers.
