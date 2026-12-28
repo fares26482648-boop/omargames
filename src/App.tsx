@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock, Gamepad2, Heart, RefreshCw, SearchX } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, Gamepad2, Heart, RefreshCw, SearchX, X } from 'lucide-react';
 import type { GameItem, GamesCatalogResponse, Language, SyncLibraryResponse } from './types/game';
 import { CATEGORY_LABELS, UI_COPY } from './lib/i18n';
 import {
@@ -19,8 +19,11 @@ import { GameCard } from './components/GameCard';
 import { GamePlayerView } from './components/GamePlayerView';
 import { CinematicBackdrop } from './components/CinematicBackdrop';
 import { SubscriptionModal } from './components/SubscriptionModal';
-import { AdminDashboard } from './components/AdminDashboard';
 import { useAuth } from './lib/AuthContext';
+
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
 
 const PAGE_BATCH_SIZE = 20;
 
@@ -67,8 +70,15 @@ export default function App() {
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => loadRecent());
 
   const [syncing, setSyncing] = useState<boolean>(false);
-  const [syncToast, setSyncToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [syncToast, setSyncToast] = useState<{ ok: boolean; text: string; durationMs?: number } | null>(null);
 
+  const favoritesRef = useRef<string[]>(favorites);
+  const recentRef = useRef<string[]>(recentSlugs);
+  const hydratedUidRef = useRef<string | null>(null);
+  favoritesRef.current = favorites;
+  recentRef.current = recentSlugs;
+
+  const deferredQuery = useDeferredValue(query);
   const t = UI_COPY[lang];
 
   // Sync document lang & direction for proper Arabic RTL / English LTR layout
@@ -78,6 +88,7 @@ export default function App() {
     saveLanguage(lang);
   }, [lang]);
 
+  // Load catalog once on mount (language toggle must NOT re-fetch all 262 games)
   const fetchCatalog = useCallback(async () => {
     setLoading(true);
     setLoadError('');
@@ -86,35 +97,37 @@ export default function App() {
       setGames(Array.isArray(data.games) ? data.games : []);
       setUpdatedAt(data.updatedAt || '');
     } catch {
-      setLoadError(
-        lang === 'ar'
-          ? 'تعذر تحميل مكتبة الألعاب حاليًا. يرجى المحاولة مرة أخرى.'
-          : 'Unable to load the games library right now. Please try again.'
-      );
+      setLoadError('CATALOG_LOAD_FAILED');
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, []);
 
   useEffect(() => {
-    fetchCatalog();
+    void fetchCatalog();
   }, [fetchCatalog]);
 
   // Reset progressive batch count when filters/search change
   useEffect(() => {
     setVisibleCount(PAGE_BATCH_SIZE);
-  }, [query, selectedFilter, activeTab]);
+  }, [deferredQuery, selectedFilter, activeTab]);
 
   // Auto-dismiss sync toast
   useEffect(() => {
     if (!syncToast) return;
-    const id = window.setTimeout(() => setSyncToast(null), 5000);
+    const id = window.setTimeout(() => setSyncToast(null), syncToast.durationMs ?? 5000);
     return () => window.clearTimeout(id);
   }, [syncToast]);
 
-  // Hydrate cloud favorites/recent when user signs in
+  // Hydrate cloud favorites/recent once per signed-in user
   useEffect(() => {
-    if (!profile) return;
+    if (!profile) {
+      hydratedUidRef.current = null;
+      return;
+    }
+    if (hydratedUidRef.current === profile.uid) return;
+    hydratedUidRef.current = profile.uid;
+
     if (Array.isArray(profile.favorites) && profile.favorites.length > 0) {
       setFavorites((prev) => {
         const merged = [...new Set([...profile.favorites, ...prev])].slice(0, 100);
@@ -125,12 +138,12 @@ export default function App() {
     if (Array.isArray(profile.recentSlugs) && profile.recentSlugs.length > 0) {
       setRecentSlugs((prev) => [...new Set([...profile.recentSlugs, ...prev])].slice(0, 40));
     }
-  }, [profile?.uid]);
+  }, [profile]);
 
-  // Surface Google Sign-In errors via toast
+  // Surface Google Sign-In errors via toast (keep visible longer so domain instructions can be read)
   useEffect(() => {
     if (!authError) return;
-    setSyncToast({ ok: false, text: authError });
+    setSyncToast({ ok: false, text: authError, durationMs: 12000 });
     clearAuthError();
   }, [authError, clearAuthError]);
 
@@ -210,29 +223,44 @@ export default function App() {
 
   const toggleFavorite = useCallback(
     (slug: string) => {
-      setFavorites((prev) => {
-        const next = prev.includes(slug) ? prev.filter((item) => item !== slug) : [slug, ...prev];
-        saveFavorites(next);
-        if (user) void syncLibraryArrays(next, recentSlugs);
-        return next;
-      });
+      const prev = favoritesRef.current;
+      const next = prev.includes(slug) ? prev.filter((item) => item !== slug) : [slug, ...prev];
+      favoritesRef.current = next;
+      saveFavorites(next);
+      setFavorites(next);
+      if (user) void syncLibraryArrays(next, recentRef.current);
     },
-    [recentSlugs, syncLibraryArrays, user]
+    [syncLibraryArrays, user]
   );
 
   const handleLaunchStarted = useCallback(
     (slug: string) => {
-      setRecentSlugs((prev) => {
-        const next = pushRecent(prev, slug);
-        if (user) void syncLibraryArrays(favorites, next);
-        return next;
-      });
+      const next = pushRecent(recentRef.current, slug);
+      recentRef.current = next;
+      setRecentSlugs(next);
+      if (user) void syncLibraryArrays(favoritesRef.current, next);
     },
-    [favorites, syncLibraryArrays, user]
+    [syncLibraryArrays, user]
   );
 
   const handleSelectGame = useCallback((game: GameItem) => {
     setSelectedGame(game);
+  }, []);
+
+  const handleBackFromGame = useCallback(() => {
+    setSelectedGame(null);
+  }, []);
+
+  const handleToggleLang = useCallback(() => {
+    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
+  }, []);
+
+  const handleOpenSubscribe = useCallback(() => {
+    setShowSubscribeModal(true);
+  }, []);
+
+  const handleCloseSubscribe = useCallback(() => {
+    setShowSubscribeModal(false);
   }, []);
 
   const handleSelectTab = useCallback((tab: NavTab) => {
@@ -318,7 +346,7 @@ export default function App() {
 
   // Instant search & category filtering (supports both Arabic & English category names)
   const filteredGames = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return effectiveGames.filter((game) => {
       if (selectedFilter === 'popular' && !game.isPopular) return false;
       if (selectedFilter === 'gta' && !game.isGta && !/gta|grand theft auto/i.test(game.name)) {
@@ -384,7 +412,7 @@ export default function App() {
         matchesCategoryKeyword
       );
     });
-  }, [effectiveGames, query, selectedFilter]);
+  }, [deferredQuery, effectiveGames, selectedFilter]);
 
   const relatedGames = useMemo(() => {
     if (!selectedGame) return [];
@@ -397,7 +425,7 @@ export default function App() {
     return [...sameCat, ...others].slice(0, 10);
   }, [effectiveGames, selectedGame]);
 
-  const isFiltering = query.trim().length > 0 || selectedFilter !== 'all';
+  const isFiltering = deferredQuery.trim().length > 0 || selectedFilter !== 'all';
 
   const formattedDate = useMemo(() => {
     if (!updatedAt) return '';
@@ -420,10 +448,10 @@ export default function App() {
         lang={lang}
         syncing={syncing}
         onSelectTab={handleSelectTab}
-        onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+        onToggleLang={handleToggleLang}
         onSync={handleSyncLibrary}
         onResetHome={handleResetHome}
-        onOpenSubscribe={() => setShowSubscribeModal(true)}
+        onOpenSubscribe={handleOpenSubscribe}
       />
 
       {appConfig.announcementText && !selectedGame && (
@@ -432,15 +460,23 @@ export default function App() {
         </div>
       )}
 
-      {/* Library sync notification toast */}
+      {/* Dismissible notification toast */}
       {syncToast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-6">
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-auto w-full max-w-md rounded-2xl border border-slate-400/20 bg-[#0d152a]/95 px-4 py-3 text-center text-sm font-medium text-white shadow-2xl backdrop-blur-lg"
+            className="pointer-events-auto flex w-full max-w-lg items-start justify-between gap-3 rounded-2xl border border-slate-400/22 bg-[#0d152a]/96 px-4 py-3 text-start text-xs font-medium leading-relaxed text-white shadow-2xl backdrop-blur-xl sm:text-sm"
           >
-            <span className={syncToast.ok ? 'text-sky-300' : 'text-amber-300'}>{syncToast.text}</span>
+            <span className={syncToast.ok ? 'text-sky-300' : 'text-amber-200'}>{syncToast.text}</span>
+            <button
+              type="button"
+              onClick={() => setSyncToast(null)}
+              aria-label={lang === 'ar' ? 'إغلاق الإشعار' : 'Dismiss notification'}
+              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       )}
@@ -469,11 +505,19 @@ export default function App() {
             </p>
           </div>
         ) : activeTab === 'admin' ? (
-          <AdminDashboard
-            games={effectiveGames}
-            lang={lang}
-            onClose={() => setActiveTab('home')}
-          />
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-28">
+                <div className="h-10 w-10 animate-spin rounded-full border-3 border-sky-400/25 border-t-sky-400" />
+              </div>
+            }
+          >
+            <AdminDashboard
+              games={effectiveGames}
+              lang={lang}
+              onClose={() => setActiveTab('home')}
+            />
+          </Suspense>
         ) : selectedGame ? (
           <GamePlayerView
             game={selectedGame}
@@ -483,11 +527,12 @@ export default function App() {
             isLocked={isGameLocked(selectedGame.slug)}
             subscriptionPriceEgp={appConfig.subscriptionPriceEgp}
             favoritesSet={favoritesSet}
-            onBack={() => setSelectedGame(null)}
+            isGameLocked={isGameLocked}
+            onBack={handleBackFromGame}
             onSelectGame={handleSelectGame}
             onToggleFavorite={toggleFavorite}
             onLaunchStarted={handleLaunchStarted}
-            onRequestSubscribe={() => setShowSubscribeModal(true)}
+            onRequestSubscribe={handleOpenSubscribe}
           />
         ) : (
           <div className="mx-auto max-w-7xl space-y-10 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -507,10 +552,14 @@ export default function App() {
             ) : loadError ? (
               <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-slate-400/15 bg-[#0b1122] px-6 py-20 text-center">
                 <Gamepad2 className="h-12 w-12 text-sky-400/70" />
-                <p className="max-w-md text-base font-medium text-slate-200">{loadError}</p>
+                <p className="max-w-md text-base font-medium text-slate-200">
+                  {lang === 'ar'
+                    ? 'تعذر تحميل مكتبة الألعاب حاليًا. يرجى المحاولة مرة أخرى.'
+                    : 'Unable to load the games library right now. Please try again.'}
+                </p>
                 <button
                   type="button"
-                  onClick={fetchCatalog}
+                  onClick={() => void fetchCatalog()}
                   className="flex min-h-[44px] items-center gap-2 rounded-xl bg-sky-500 px-6 text-sm font-semibold text-white hover:bg-sky-400"
                 >
                   <RefreshCw className="h-4 w-4" />
@@ -539,11 +588,50 @@ export default function App() {
                       games={popularGames.length > 0 ? popularGames : effectiveGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                     />
 
-                    {/* Quick interactive category pills/buttons */}
+                    {/* Quiet unboxed library overview row derived directly from live catalog */}
+                    <div className="grid grid-cols-2 gap-4 border-y border-slate-300/12 py-4 sm:grid-cols-4">
+                      <div>
+                        <p className="text-2xl font-extrabold tabular-nums text-white">{effectiveGames.length}</p>
+                        <p className="text-xs text-slate-400">
+                          {lang === 'ar' ? 'إجمالي الألعاب المتاحة' : 'Playable games'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-extrabold tabular-nums text-sky-300">{popularGames.length}</p>
+                        <p className="text-xs text-slate-400">
+                          {lang === 'ar' ? 'ألعاب رائجة' : 'Popular picks'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-extrabold tabular-nums text-purple-300">{realisticGames.length}</p>
+                        <p className="text-xs text-slate-400">
+                          {lang === 'ar' ? 'واقعية وعالم مفتوح' : 'Realistic & open-world'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-extrabold tabular-nums text-emerald-300">
+                          {appConfig.subscriptionRequired && !hasActiveSubscription && !isAdmin
+                            ? Math.min(freeSlugSet.size, effectiveGames.length)
+                            : effectiveGames.length}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {appConfig.subscriptionRequired && !hasActiveSubscription && !isAdmin
+                            ? lang === 'ar'
+                              ? 'ألعاب مجانية متاحة الآن'
+                              : 'Free games right now'
+                            : lang === 'ar'
+                            ? 'متاحة للتشغيل الآن'
+                            : 'Ready to play now'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Quick interactive category filter buttons */}
                     <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
                       {(
                         [
@@ -564,14 +652,13 @@ export default function App() {
                           key={item.key}
                           type="button"
                           onClick={() => handleViewCategory(item.key)}
-                          className="min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border border-slate-300/18 bg-[#0b1226]/70 px-4 text-xs font-semibold text-slate-100 backdrop-blur-md transition-all duration-150 hover:scale-[1.03] hover:border-sky-400/50 hover:bg-[#142040]/85 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:text-sm"
+                          className="min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border border-slate-300/16 bg-[#0b1226]/72 px-4 text-xs font-semibold text-slate-100 backdrop-blur-md transition-all duration-150 hover:border-sky-400/50 hover:bg-[#142040]/88 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:text-sm"
                         >
                           {item.label}
                         </button>
                       ))}
                     </div>
 
-                    {/* Realistic & Open-World Shelf */}
                     {realisticGames.length > 0 && (
                       <GameShelf
                         id="realistic"
@@ -579,6 +666,7 @@ export default function App() {
                         games={realisticGames}
                         lang={lang}
                         favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
                         onSelect={handleSelectGame}
                         onToggleFavorite={toggleFavorite}
                         onViewAll={() => handleViewCategory('realistic')}
@@ -586,7 +674,6 @@ export default function App() {
                       />
                     )}
 
-                    {/* GTA Collection Shelf */}
                     {gtaGames.length > 0 && (
                       <GameShelf
                         id="gta"
@@ -594,6 +681,7 @@ export default function App() {
                         games={gtaGames}
                         lang={lang}
                         favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
                         onSelect={handleSelectGame}
                         onToggleFavorite={toggleFavorite}
                         onViewAll={() => handleViewCategory('gta')}
@@ -601,7 +689,6 @@ export default function App() {
                       />
                     )}
 
-                    {/* Recently Played Section */}
                     {recentGames.length > 0 && (
                       <GameShelf
                         id="recent"
@@ -609,13 +696,13 @@ export default function App() {
                         games={recentGames}
                         lang={lang}
                         favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
                         onSelect={handleSelectGame}
                         onToggleFavorite={toggleFavorite}
                         onViewAll={() => handleSelectTab('recent')}
                       />
                     )}
 
-                    {/* Favorites Section */}
                     {favoriteGames.length > 0 && (
                       <GameShelf
                         id="favorites"
@@ -623,69 +710,70 @@ export default function App() {
                         games={favoriteGames}
                         lang={lang}
                         favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
                         onSelect={handleSelectGame}
                         onToggleFavorite={toggleFavorite}
                         onViewAll={() => handleSelectTab('favorites')}
                       />
                     )}
 
-                    {/* Popular Games */}
                     <GameShelf
                       id="popular"
                       title={t.sectionPopular}
                       games={popularGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                       onViewAll={() => handleViewCategory('popular')}
                       priorityCount={4}
                     />
 
-                    {/* Racing Games */}
                     <GameShelf
                       id="racing"
                       title={t.sectionRacing}
                       games={racingGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                       onViewAll={() => handleViewCategory('racing')}
                       priorityCount={2}
                     />
 
-                    {/* Adventure Games */}
                     <GameShelf
                       id="adventure"
                       title={t.sectionAdventure}
                       games={adventureGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                       onViewAll={() => handleViewCategory('adventure')}
                     />
 
-                    {/* Action Games */}
                     <GameShelf
                       id="action"
                       title={t.sectionAction}
                       games={actionGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                       onViewAll={() => handleViewCategory('action')}
                     />
 
-                    {/* Classic & Arcade Games */}
                     <GameShelf
                       id="classic"
                       title={t.sectionClassic}
                       games={classicGames}
                       lang={lang}
                       favoritesSet={favoritesSet}
+                      isGameLocked={isGameLocked}
                       onSelect={handleSelectGame}
                       onToggleFavorite={toggleFavorite}
                       onViewAll={() => handleViewCategory('arcade')}
@@ -714,6 +802,7 @@ export default function App() {
                             game={game}
                             lang={lang}
                             isFavorite={favoritesSet.has(game.slug)}
+                            isLocked={isGameLocked(game.slug)}
                             onSelect={handleSelectGame}
                             onToggleFavorite={toggleFavorite}
                           />
@@ -782,6 +871,7 @@ export default function App() {
                               game={game}
                               lang={lang}
                               isFavorite={favoritesSet.has(game.slug)}
+                              isLocked={isGameLocked(game.slug)}
                               onSelect={handleSelectGame}
                               onToggleFavorite={toggleFavorite}
                               priority={idx < 8}
@@ -840,6 +930,7 @@ export default function App() {
                             game={game}
                             lang={lang}
                             isFavorite
+                            isLocked={isGameLocked(game.slug)}
                             onSelect={handleSelectGame}
                             onToggleFavorite={toggleFavorite}
                             priority
@@ -885,6 +976,7 @@ export default function App() {
                             game={game}
                             lang={lang}
                             isFavorite={favoritesSet.has(game.slug)}
+                            isLocked={isGameLocked(game.slug)}
                             onSelect={handleSelectGame}
                             onToggleFavorite={toggleFavorite}
                             priority
@@ -921,7 +1013,7 @@ export default function App() {
         open={showSubscribeModal}
         lang={lang}
         lockedGameName={selectedGame && isGameLocked(selectedGame.slug) ? selectedGame.name : undefined}
-        onClose={() => setShowSubscribeModal(false)}
+        onClose={handleCloseSubscribe}
       />
     </div>
   );

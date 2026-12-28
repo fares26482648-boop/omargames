@@ -288,7 +288,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       });
       await loadAdminData();
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر تحديث حالة الاشتراك.' : 'Failed to update subscription.' });
+      }
     }
   };
 
@@ -311,7 +315,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       });
       await loadAdminData();
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر تحديث حالة الحظر.' : 'Failed to update ban status.' });
+      }
     }
   };
 
@@ -346,7 +354,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       });
       await loadAdminData();
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `admins/${target.uid}`);
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `admins/${target.uid}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر تعديل صلاحيات المستخدم.' : 'Failed to update user role.' });
+      }
     }
   };
 
@@ -371,7 +383,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       await refreshCatalogMeta();
       setToast({ ok: true, text: isAr ? 'تم حفظ تعديل اللعبة.' : 'Game updated.' });
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `gameOverrides/${game.slug}`);
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `gameOverrides/${game.slug}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر حفظ تعديل اللعبة.' : 'Failed to update game.' });
+      }
     }
   };
 
@@ -426,7 +442,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       await refreshCatalogMeta();
       setToast({ ok: true, text: isAr ? 'تمت إضافة اللعبة إلى قاعدة البيانات!' : 'Custom game added!' });
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `customGames/${slug}`);
+      try {
+        handleFirestoreError(err, OperationType.CREATE, `customGames/${slug}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر إضافة اللعبة.' : 'Failed to add game.' });
+      }
     } finally {
       setAddingGame(false);
     }
@@ -438,7 +458,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       await refreshCatalogMeta();
       setToast({ ok: true, text: isAr ? 'تم حذف اللعبة المخصصة.' : 'Custom game deleted.' });
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `customGames/${slug}`);
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `customGames/${slug}`);
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر حذف اللعبة.' : 'Failed to delete game.' });
+      }
     }
   };
 
@@ -459,7 +483,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
       });
       setToast({ ok: true, text: isAr ? 'تم حفظ إعدادات التطبيق!' : 'App settings saved!' });
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'appConfig/main');
+      try {
+        handleFirestoreError(err, OperationType.WRITE, 'appConfig/main');
+      } catch {
+        setToast({ ok: false, text: isAr ? 'تعذر حفظ الإعدادات.' : 'Failed to save settings.' });
+      }
     } finally {
       setSavingCfg(false);
     }
@@ -909,6 +937,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ games, lang, onC
                       <img
                         src={g.coverImage}
                         alt={g.name}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
                         className="h-9 w-12 shrink-0 rounded-lg object-cover"
                       />
                       <div className="min-w-0">

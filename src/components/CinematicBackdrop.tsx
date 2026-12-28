@@ -6,7 +6,26 @@ interface CinematicBackdropProps {
   paused?: boolean;
 }
 
-export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = false }) => {
+const SPRITE_SIZE = 40;
+
+function createGlowSprite(rgb: string): HTMLCanvasElement {
+  const sprite = document.createElement('canvas');
+  sprite.width = SPRITE_SIZE;
+  sprite.height = SPRITE_SIZE;
+  const sctx = sprite.getContext('2d');
+  if (sctx) {
+    const half = SPRITE_SIZE / 2;
+    const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, `rgba(${rgb}, 1)`);
+    grad.addColorStop(0.35, `rgba(${rgb}, 0.45)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+  }
+  return sprite;
+}
+
+export const CinematicBackdrop: React.FC<CinematicBackdropProps> = React.memo(({ paused = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -15,29 +34,38 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = f
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     let rafId = 0;
     let width = 0;
     let height = 0;
+    let resizeTimer = 0;
 
     const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 26 : 54;
+    const count = isMobile ? 16 : 30;
+
+    // Pre-render glow sprites once instead of allocating radial gradients every frame
+    const sprites = [
+      createGlowSprite('56, 189, 248'),   // Sky blue
+      createGlowSprite('168, 85, 247'),   // Violet
+      createGlowSprite('196, 181, 253'),  // Soft lavender
+      createGlowSprite('125, 211, 252'),  // Ice cyan
+    ];
 
     interface Mote {
       x: number;
       y: number;
       vx: number;
       vy: number;
-      r: number;
+      size: number;
       alpha: number;
-      hue: string;
+      spriteIdx: number;
       phase: number;
     }
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -47,52 +75,50 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = f
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    resize();
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resize, 150);
+    };
 
-    const palette = [
-      'rgba(56, 189, 248,',  // Electric sky blue
-      'rgba(168, 85, 247,',  // Royal neon violet
-      'rgba(196, 181, 253,', // Soft lavender spark
-      'rgba(125, 211, 252,', // Crisp ice cyan
-    ];
+    resize();
 
     const motes: Mote[] = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.24,
-      vy: -0.14 - Math.random() * 0.34,
-      r: 0.9 + Math.random() * 2.1,
-      alpha: 0.22 + Math.random() * 0.52,
-      hue: palette[i % palette.length],
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: -0.12 - Math.random() * 0.28,
+      size: 6 + Math.random() * 14,
+      alpha: 0.22 + Math.random() * 0.45,
+      spriteIdx: i % sprites.length,
       phase: Math.random() * Math.PI * 2,
     }));
 
+    let lastTime = 0;
     const render = (time: number) => {
-      ctx.clearRect(0, 0, width, height);
-      const t = time * 0.0012;
+      // Smooth ~30fps cap for ambient background dust to preserve GPU for games & scrolling
+      if (time - lastTime >= 32) {
+        const dt = Math.min((time - lastTime) / 16.667, 3);
+        lastTime = time;
+        ctx.clearRect(0, 0, width, height);
+        const t = time * 0.001;
 
-      for (const m of motes) {
-        m.x += m.vx + Math.sin(t + m.phase) * 0.08;
-        m.y += m.vy;
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.x += (m.vx + Math.sin(t + m.phase) * 0.06) * dt;
+          m.y += m.vy * dt;
 
-        if (m.y < -10) {
-          m.y = height + 10;
-          m.x = Math.random() * width;
+          if (m.y < -20) {
+            m.y = height + 20;
+            m.x = Math.random() * width;
+          }
+          if (m.x < -20) m.x = width + 20;
+          if (m.x > width + 20) m.x = -20;
+
+          const twinkle = 0.62 + 0.38 * Math.sin(t * 1.7 + m.phase);
+          ctx.globalAlpha = m.alpha * twinkle;
+          ctx.drawImage(sprites[m.spriteIdx], m.x - m.size / 2, m.y - m.size / 2, m.size, m.size);
         }
-        if (m.x < -10) m.x = width + 10;
-        if (m.x > width + 10) m.x = -10;
-
-        const twinkle = 0.65 + 0.35 * Math.sin(t * 1.9 + m.phase);
-        const opacity = m.alpha * twinkle;
-
-        // Soft glowing core
-        const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.4);
-        grad.addColorStop(0, `${m.hue} ${opacity.toFixed(3)})`);
-        grad.addColorStop(1, `${m.hue} 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r * 3.4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 1;
       }
 
       rafId = window.requestAnimationFrame(render);
@@ -102,17 +128,19 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = f
       if (document.hidden) {
         window.cancelAnimationFrame(rafId);
       } else {
+        lastTime = performance.now();
         rafId = window.requestAnimationFrame(render);
       }
     };
 
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', handleResize, { passive: true });
     document.addEventListener('visibilitychange', handleVisibility);
     rafId = window.requestAnimationFrame(render);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [paused]);
@@ -121,27 +149,28 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = f
     <div
       aria-hidden="true"
       className={`pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#04060d] transition-opacity duration-500 ${
-        paused ? 'opacity-20' : 'opacity-100'
+        paused ? 'opacity-15' : 'opacity-100'
       }`}
     >
-      {/* Realistic photorealistic gaming arena photography with slow cinematic camera drift */}
       <img
         src={arenaBg}
         alt=""
-        className="arena-drift h-[112%] w-[112%] max-w-none object-cover object-center opacity-55"
+        decoding="async"
+        className="arena-drift h-[112%] w-[112%] max-w-none object-cover object-center opacity-50"
       />
 
-      {/* Sweeping volumetric blue & violet atmospheric light rays */}
-      <div className="arena-beam-blue absolute -top-[28%] start-[-10%] h-[90vh] w-[55vw] rounded-full bg-sky-500/18 blur-[120px]" />
-      <div className="arena-beam-purple absolute -bottom-[24%] end-[-12%] h-[85vh] w-[58vw] rounded-full bg-purple-600/20 blur-[135px]" />
-      <div className="arena-beam-sweep absolute inset-y-0 start-0 w-[45vw] bg-gradient-to-r from-transparent via-sky-400/7 to-transparent" />
+      {/* Lightweight volumetric atmospheric glow */}
+      <div className="arena-beam-blue absolute -top-[28%] start-[-10%] h-[82vh] w-[52vw] rounded-full bg-sky-500/16 blur-[96px]" />
+      <div className="arena-beam-purple absolute -bottom-[24%] end-[-12%] h-[78vh] w-[54vw] rounded-full bg-purple-600/18 blur-[108px]" />
+      <div className="arena-beam-sweep absolute inset-y-0 start-0 w-[42vw] bg-gradient-to-r from-transparent via-sky-400/6 to-transparent" />
 
-      {/* Subtle floating luminous dust particles */}
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      {!paused && <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />}
 
-      {/* Measured cinematic vignette ensuring crisp WCAG AA readability */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#04060d]/72 via-[#04060d]/55 to-[#04060d]/92" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_65%_at_50%_40%,transparent_0%,rgba(4,6,13,0.68)_100%)]" />
+      {/* Contrast vignette ensuring crisp readability across all screens */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#04060d]/74 via-[#04060d]/56 to-[#04060d]/94" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_65%_at_50%_40%,transparent_0%,rgba(4,6,13,0.72)_100%)]" />
     </div>
   );
-};
+});
+
+CinematicBackdrop.displayName = 'CinematicBackdrop';

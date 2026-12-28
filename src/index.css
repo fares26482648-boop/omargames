@@ -280,6 +280,12 @@ html[dir="rtl"] .progress-bar-run {
   }
 }
 
+/* Skip layout/paint work for below-the-fold shelves until scrolled near */
+.shelf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 360px;
+}
+
 /* Safe-area padding helper for Android gesture bars */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));

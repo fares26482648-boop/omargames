@@ -30,6 +30,7 @@ interface GamePlayerViewProps {
   onToggleFavorite: (slug: string) => void;
   onLaunchStarted: (slug: string) => void;
   onRequestSubscribe?: () => void;
+  isGameLocked?: (slug: string) => boolean;
 }
 
 export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
@@ -45,6 +46,7 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
   onToggleFavorite,
   onLaunchStarted,
   onRequestSubscribe,
+  isGameLocked,
 }) => {
   const t = UI_COPY[lang];
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -54,6 +56,7 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
   const [frameError, setFrameError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
 
   // Reset player state when switching games
   useEffect(() => {
@@ -61,6 +64,7 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
     setFrameLoaded(false);
     setFrameError(false);
     setFocusMode(false);
+    setCoverFailed(false);
     setFrameKey((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [game.slug]);
@@ -69,9 +73,18 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
     const handleFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && focusMode && !document.fullscreenElement) {
+        setFocusMode(false);
+      }
+    };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [focusMode]);
 
   // Safety timeout: reveal live WebGL/WASM canvas even if nested assets keep onLoad pending
   useEffect(() => {
@@ -223,12 +236,17 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
         {!isPlaying ? (
           /* Pre-launch cover stage with big clear Play button */
           <div className="relative h-full w-full">
-            <img
-              src={game.coverImage}
-              alt={game.name}
-              referrerPolicy="no-referrer"
-              className="hero-image-enter h-full w-full object-cover"
-            />
+            {!coverFailed ? (
+              <img
+                src={game.coverImage}
+                alt={game.name}
+                referrerPolicy="no-referrer"
+                onError={() => setCoverFailed(true)}
+                className="hero-image-enter h-full w-full object-cover"
+              />
+            ) : (
+              <div className="h-full w-full bg-gradient-to-br from-[#0e1733] via-[#131736] to-[#21113b]" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#04060d]/95 via-[#04060d]/52 to-[#04060d]/25" />
 
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-6 text-center">
@@ -397,6 +415,7 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
             games={relatedGames}
             lang={lang}
             favoritesSet={favoritesSet}
+            isGameLocked={isGameLocked}
             onSelect={onSelectGame}
             onToggleFavorite={onToggleFavorite}
           />

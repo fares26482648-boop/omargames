@@ -4,24 +4,28 @@ import type { GameItem, Language } from '../types/game';
 import { UI_COPY } from '../lib/i18n';
 import { GameCard } from './GameCard';
 
+const MAX_SHELF_ITEMS = 14;
+
 interface GameShelfProps {
   id?: string;
   title: string;
   games: GameItem[];
   lang: Language;
   favoritesSet: Set<string>;
+  isGameLocked?: (slug: string) => boolean;
   onSelect: (game: GameItem) => void;
   onToggleFavorite: (slug: string) => void;
   onViewAll?: () => void;
   priorityCount?: number;
 }
 
-export const GameShelf: React.FC<GameShelfProps> = ({
+export const GameShelf: React.FC<GameShelfProps> = React.memo(({
   id,
   title,
   games,
   lang,
   favoritesSet,
+  isGameLocked,
   onSelect,
   onToggleFavorite,
   onViewAll,
@@ -31,6 +35,8 @@ export const GameShelf: React.FC<GameShelfProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   if (games.length === 0) return null;
+
+  const visibleGames = onViewAll ? games.slice(0, MAX_SHELF_ITEMS) : games;
 
   const scrollShelf = (direction: 'prev' | 'next') => {
     const el = scrollRef.current;
@@ -42,7 +48,7 @@ export const GameShelf: React.FC<GameShelfProps> = ({
   };
 
   return (
-    <section id={id} className="shelf-enter space-y-4">
+    <section id={id} className="shelf-enter shelf-section space-y-4">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
           <div className="flex items-baseline gap-3">
@@ -59,12 +65,12 @@ export const GameShelf: React.FC<GameShelfProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           {onViewAll && (
             <button
               type="button"
               onClick={onViewAll}
-              className="whitespace-nowrap shrink-0 rounded-xl border border-sky-400/20 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-200 backdrop-blur-md transition-colors hover:border-sky-400/50 hover:bg-sky-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:text-sm"
+              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-sky-400/20 bg-sky-500/10 px-3.5 text-xs font-semibold text-sky-200 backdrop-blur-md transition-colors hover:border-sky-400/50 hover:bg-sky-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:text-sm"
             >
               {t.viewAll}
             </button>
@@ -94,7 +100,7 @@ export const GameShelf: React.FC<GameShelfProps> = ({
         ref={scrollRef}
         className="shelf-scroll flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pt-1"
       >
-        {games.map((game, idx) => (
+        {visibleGames.map((game, idx) => (
           <div
             key={game.slug}
             className="w-[242px] shrink-0 snap-start sm:w-[272px] lg:w-[288px]"
@@ -103,6 +109,7 @@ export const GameShelf: React.FC<GameShelfProps> = ({
               game={game}
               lang={lang}
               isFavorite={favoritesSet.has(game.slug)}
+              isLocked={isGameLocked ? isGameLocked(game.slug) : false}
               onSelect={onSelect}
               onToggleFavorite={onToggleFavorite}
               priority={idx < priorityCount}
@@ -112,4 +119,6 @@ export const GameShelf: React.FC<GameShelfProps> = ({
       </div>
     </section>
   );
-};
+});
+
+GameShelf.displayName = 'GameShelf';

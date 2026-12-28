@@ -196,8 +196,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setIsAdminClaim(adminFlag);
 
-      // Ensure user profile exists
-      const userPath = `users/${nextUser.uid}`;
+      // Ensure user profile exists before querying user-scoped requests
       try {
         const userRef = doc(db, 'users', nextUser.uid);
         const existingSnap = await getDoc(userRef);
@@ -225,7 +224,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       void refreshMyRequests();
-      void userPath;
     });
     return unsubAuth;
   }, [refreshMyRequests]);
@@ -247,7 +245,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       },
       (error) => {
-        handleFirestoreError(error, OperationType.GET, userPath);
+        // Log rich diagnostics without crashing the React tree via an unhandled snapshot error
+        try {
+          handleFirestoreError(error, OperationType.GET, userPath);
+        } catch {
+          console.warn('User profile listener paused:', error.message);
+        }
       }
     );
     return unsub;
@@ -260,14 +263,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      console.error('Google Sign-In error:', code || err);
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError('');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `هذا النطاق غير مصرح به لتسجيل الدخول بجوجل في إعدادات Firebase. أضف (${host}) داخل Firebase Console → Authentication → Settings → Authorized domains.`
+        );
       } else if (code === 'auth/popup-blocked') {
         setAuthError(
-          'تم حظر نافذة تسجيل الدخول من المتصفح. يرجى السماح بالنوافذ المنبثقة والمحاولة مرة أخرى.'
+          'تم حظر نافذة تسجيل الدخول من المتصفح. يرجى السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مرة أخرى.'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'تسجيل الدخول بحساب جوجل غير مفعّل حاليًا في Firebase Authentication. فعّل Google provider من لوحة Firebase.'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError(
+          'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصالك بالإنترنت أو من عدم حظر Google/Firebase ثم حاول مجددًا.'
+        );
+      } else if (code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') {
+        setAuthError(
+          'المتصفح الحالي أو وضع العرض المضمّن يمنع نافذة تسجيل الدخول. افتح التطبيق في تبويب مستقل ثم سجّل الدخول.'
         );
       } else {
-        setAuthError('تعذر تسجيل الدخول بحساب جوجل حاليًا. يرجى المحاولة مرة أخرى.');
+        setAuthError(
+          `تعذر تسجيل الدخول بحساب جوجل حاليًا${code ? ` (${code})` : ''}. يرجى المحاولة مرة أخرى.`
+        );
       }
     } finally {
       setAuthLoading(false);

@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   Crown,
-  LogIn,
   ShieldCheck,
   X,
   XCircle,
@@ -15,6 +15,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../lib/AuthContext';
 import type { Language } from '../types/game';
 import type { PaymentMethod } from '../types/app';
+import { GoogleMark } from './Header';
 
 interface SubscriptionModalProps {
   open: boolean;
@@ -45,6 +46,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     myRequests,
     signInWithGoogle,
     authLoading,
+    authError,
     refreshMyRequests,
   } = useAuth();
 
@@ -54,6 +56,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -160,24 +171,27 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
   return (
     <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label={isAr ? 'الاشتراك الأسبوعي' : 'Weekly Subscription'}
     >
-      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-sky-400/25 bg-[#080e1d] p-5 shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-7">
+      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-sky-400/22 bg-[#080e1d] p-5 shadow-[0_30px_90px_rgba(0,0,0,0.88)] sm:p-7">
         <button
           type="button"
           onClick={onClose}
           aria-label={isAr ? 'إغلاق' : 'Close'}
-          className="absolute end-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-400/20 bg-[#0d152a] text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
+          className="absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-400/20 bg-[#0d152a] text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
         >
           <X className="h-4.5 w-4.5" />
         </button>
 
         {/* Plan Header */}
-        <div className="mb-5 flex items-start gap-3.5 pe-10">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white shadow-[0_0_25px_rgba(245,158,11,0.45)]">
+        <div className="mb-5 flex items-start gap-3.5 pe-12">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white shadow-[0_0_25px_rgba(245,158,11,0.4)]">
             <Crown className="h-6 w-6" />
           </div>
           <div>
@@ -201,7 +215,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         )}
 
         {/* Pricing Card */}
-        <div className="mb-5 flex items-center justify-between gap-4 rounded-2xl border border-sky-400/25 bg-gradient-to-r from-sky-500/12 via-indigo-500/12 to-purple-500/12 p-4">
+        <div className="mb-5 flex items-center justify-between gap-4 rounded-2xl border border-sky-400/22 bg-gradient-to-r from-sky-500/12 via-indigo-500/12 to-purple-500/12 p-4">
           <div>
             <p className="text-xs font-semibold text-sky-300">
               {isAr ? 'اشتراك أسبوعي مرن' : 'Weekly Access Plan'}
@@ -236,11 +250,25 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               type="button"
               onClick={() => void signInWithGoogle()}
               disabled={authLoading}
-              className="mx-auto flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 px-6 text-sm font-bold text-white transition-transform hover:scale-[1.02] disabled:opacity-60"
+              className="mx-auto flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-white px-6 text-sm font-bold text-slate-900 shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
             >
-              <LogIn className="h-4.5 w-4.5" />
-              <span>{isAr ? 'تسجيل الدخول بحساب جوجل' : 'Sign in with Google'}</span>
+              <GoogleMark className="h-4.5 w-4.5" />
+              <span>
+                {authLoading
+                  ? isAr
+                    ? 'جاري تسجيل الدخول...'
+                    : 'Signing in...'
+                  : isAr
+                  ? 'تسجيل الدخول بحساب جوجل'
+                  : 'Sign in with Google'}
+              </span>
             </button>
+            {authError && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-start text-xs leading-relaxed text-amber-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{authError}</span>
+              </div>
+            )}
           </div>
         ) : hasActiveSubscription ? (
           <div className="space-y-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5 text-center">
@@ -282,8 +310,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopy(appConfig.vodafoneCashNumber, 'vc')}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-sky-500/20 hover:text-sky-300"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-sky-500/20 hover:text-sky-300"
                     title={isAr ? 'نسخ' : 'Copy'}
+                    aria-label={isAr ? 'نسخ رقم فودافون كاش' : 'Copy Vodafone Cash number'}
                   >
                     {copiedKey === 'vc' ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                   </button>
@@ -299,8 +328,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopy(appConfig.instapayHandle, 'ip')}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-sky-500/20 hover:text-sky-300"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-sky-500/20 hover:text-sky-300"
                     title={isAr ? 'نسخ' : 'Copy'}
+                    aria-label={isAr ? 'نسخ عنوان InstaPay' : 'Copy InstaPay handle'}
                   >
                     {copiedKey === 'ip' ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                   </button>
@@ -325,7 +355,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     key={opt.key}
                     type="button"
                     onClick={() => setPaymentMethod(opt.key)}
-                    className={`min-h-[40px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
                       paymentMethod === opt.key
                         ? 'border-sky-400 bg-sky-500/20 text-white'
                         : 'border-slate-400/18 bg-[#0c1428] text-slate-300 hover:border-slate-300/35'
@@ -337,10 +367,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300">
+                <label htmlFor="sub-transfer-ref" className="block text-xs font-medium text-slate-300">
                   {isAr ? 'رقم العملية / المرجع *' : 'Transfer Reference ID *'}
                 </label>
                 <input
+                  id="sub-transfer-ref"
                   type="text"
                   required
                   minLength={4}
@@ -353,10 +384,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300">
+                <label htmlFor="sub-sender-phone" className="block text-xs font-medium text-slate-300">
                   {isAr ? 'رقم الهاتف المحوَّل منه (اختياري)' : 'Sender Phone Number (optional)'}
                 </label>
                 <input
+                  id="sub-sender-phone"
                   type="tel"
                   maxLength={32}
                   dir="ltr"
@@ -369,6 +401,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
               {feedback && (
                 <div
+                  role="status"
                   className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
                     feedback.ok
                       ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
@@ -382,7 +415,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-sm font-bold text-white shadow-[0_10px_30px_-8px_rgba(245,158,11,0.6)] transition-opacity hover:opacity-95 disabled:opacity-60"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-sm font-bold text-white shadow-[0_10px_30px_-8px_rgba(245,158,11,0.55)] transition-opacity hover:opacity-95 disabled:opacity-60"
               >
                 <Crown className="h-4.5 w-4.5" />
                 <span>
