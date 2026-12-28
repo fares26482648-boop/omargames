@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import arenaBg from '../assets/images/cinematic_gaming_arena_bg_1798455789487.jpg';
 
 interface CinematicBackdropProps {
   /** Reduce motion & canvas activity during active fullscreen game play for peak FPS */
@@ -125,7 +126,7 @@ export const CinematicBackdrop: React.FC<CinematicBackdropProps> = ({ paused = f
     >
       {/* Realistic photorealistic gaming arena photography with slow cinematic camera drift */}
       <img
-        src="/src/assets/images/cinematic_gaming_arena_bg_1798455789487.jpg"
+        src={arenaBg}
         alt=""
         className="arena-drift h-[112%] w-[112%] max-w-none object-cover object-center opacity-55"
       />

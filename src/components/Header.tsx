@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Crown,
+  Download,
   Gamepad2,
   Globe,
   LogIn,
@@ -127,6 +128,18 @@ export const Header: React.FC<HeaderProps> = ({
                 : `${appConfig.subscriptionPriceEgp} EGP/wk`}
             </span>
           </button>
+
+          {!window.matchMedia('(display-mode: standalone)').matches && (
+            <a
+              href={`${import.meta.env.BASE_URL}download/index.html`}
+              title={isAr ? 'تنزيل التطبيق' : 'Get the app'}
+              aria-label={isAr ? 'تنزيل التطبيق' : 'Get the app'}
+              className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 sm:h-10 sm:px-3"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">{isAr ? 'نزّل التطبيق' : 'Get App'}</span>
+            </a>
+          )}
 
           {isAdmin && (
             <button

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070e">
+<title>نزّل تطبيق Omar Game Emulator</title>
+<meta name="description" content="ثبّت Omar Game Emulator على موبايلك أو الكمبيوتر بضغطة واحدة.">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Cairo,system-ui,sans-serif;background:#05070e;color:#edf2ff;line-height:1.7;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+    radial-gradient(600px circle at 15% 10%,rgba(56,189,248,.22),transparent 60%),
+    radial-gradient(700px circle at 90% 80%,rgba(168,85,247,.25),transparent 60%)}
+  main{max-width:920px;margin:auto;padding:32px 16px 48px;text-align:center}
+  .logo{width:128px;height:128px;border-radius:30px;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 30px rgba(56,189,248,.55))}
+  h1{font-size:clamp(2.1rem,8vw,4rem);font-weight:900;line-height:1.25;margin:20px 0 8px;
+    background:linear-gradient(90deg,#38bdf8,#a855f7,#f59e0b,#38bdf8);background-size:300%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+  .lead{font-size:1.15rem;color:#c3cde6}
+  button,.open{font:inherit;font-weight:900;border:0;cursor:pointer;text-decoration:none;display:inline-block}
+  #install{margin-top:28px;font-size:1.35rem;padding:16px 44px;border-radius:999px;color:#fff;
+    background:linear-gradient(90deg,#0ea5e9,#7c3aed);animation:pulse 1.8s infinite}
+  #install:hover{filter:brightness(1.15)}
+  .open{display:block;width:fit-content;margin:14px auto 0;color:#7dd3fc;padding:6px 14px}
+  #status{min-height:1.7em;margin-top:12px;color:#fbbf24;font-weight:700}
+  h2{margin:44px 0 16px;font-size:1.6rem}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));text-align:start}
+  .card{background:rgba(13,21,42,.82);border:1px solid rgba(125,211,252,.18);border-radius:18px;padding:18px;transition:transform .2s,border-color .2s}
+  .card:hover{transform:translateY(-4px);border-color:#38bdf8}
+  .card b{display:block;font-size:1.1rem;margin-bottom:4px}
+  .card p,.card ol{color:#b4c0dc}
+  .card ol{padding-inline-start:20px}
+  .card.me{border-color:#f59e0b;box-shadow:0 0 24px rgba(245,158,11,.25)}
+  :focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+  @keyframes float{50%{transform:translateY(-10px)}}
+  @keyframes shine{to{background-position:300%}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.65)}70%{box-shadow:0 0 0 18px rgba(56,189,248,0)}100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../icons/icon-512.png" alt="شعار Omar Game Emulator">
+  <h1>جاهز للعب؟ 🔥</h1>
+  <p class="lead">ثبّت <bdi>Omar Game Emulator</bdi> على جهازك وادخل على <strong id="count">مئات</strong> الألعاب بضغطة واحدة 🎮</p>
+
+  <button id="install" type="button">⬇️ نزّل التطبيق دلوقتي</button>
+  <p id="status" role="status"></p>
+  <a class="open" href="../">أو العب من المتصفح على طول ←</a>
+
+  <h2>ليه تنزّله؟ 🚀</h2>
+  <div class="grid">
+    <div class="card"><b>⚡ فتح سريع</b><p>أيقونة على الشاشة الرئيسية، من غير ما تكتب اللينك كل مرة.</p></div>
+    <div class="card"><b>🖥️ شاشة كاملة</b><p>يفتح في نافذة لوحده من غير شريط المتصفح.</p></div>
+    <div class="card"><b>🪶 خفيف</b><p>مش محتاج متجر تطبيقات ولا ملف كبير. الألعاب نفسها محتاجة إنترنت.</p></div>
+  </div>
+
+  <h2>طريقة التثبيت 📲</h2>
+  <div class="grid">
+    <div class="card" id="android"><b>أندرويد (كروم)</b><ol><li>اضغط زر التنزيل فوق.</li><li>لو مظهرش حاجة: قائمة ⋮ ثم «تثبيت التطبيق».</li></ol></div>
+    <div class="card" id="desktop"><b>كمبيوتر (كروم)</b><ol><li>اضغط زر التنزيل فوق.</li><li>أو اضغط أيقونة التثبيت في شريط العنوان.</li></ol></div>
+    <div class="card" id="ios"><b>آيفون وآيباد (Safari)</b><ol><li>اضغط زر المشاركة.</li><li>اختار «إضافة إلى الشاشة الرئيسية».</li></ol></div>
+  </div>
+</main>
+<script>
+  const button = document.getElementById('install');
+  const status = document.getElementById('status');
+  const ua = navigator.userAgent;
+  const device = /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : 'desktop';
+  document.getElementById(device).classList.add('me');
+
+  let promptEvent = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptEvent = e; });
+  window.addEventListener('appinstalled', () => { status.textContent = 'اتثبّت بنجاح! 🎉 هتلاقيه مع تطبيقاتك.'; });
+
+  button.addEventListener('click', async () => {
+    if (!promptEvent) {
+      status.textContent = 'اتبع خطوات جهازك المتعلّمة بالبرتقالي تحت 👇 (ممكن يكون التطبيق متثبّت بالفعل).';
+      document.getElementById(device).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    await promptEvent.prompt();
+    promptEvent = null;
+  });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+
+  fetch('../games.json')
+    .then((r) => r.json())
+    .then((d) => { if (d.totalGames) document.getElementById('count').textContent = d.totalGames; })
+    .catch(() => {});
+</script>
+</body>
+</html>

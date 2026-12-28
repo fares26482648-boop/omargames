@@ -1,20 +1,20 @@
 {
+  "id": "./",
   "name": "Omar Game Emulator",
-  "short_name": "Omar Emulator",
-  "description": "Omar Game Emulator — منصة ألعاب متكاملة تضم مكتبة ضخمة من الألعاب الحقيقية القابلة للتشغيل مباشرة",
-  "start_url": "/",
+  "short_name": "Omar Games",
+  "description": "منصة ألعاب تشتغل مباشرة من المتصفح، ثبّتها كتطبيق على جهازك",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#05070e",
   "theme_color": "#090d1a",
   "lang": "ar",
   "dir": "rtl",
+  "categories": ["games", "entertainment"],
   "icons": [
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

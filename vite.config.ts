@@ -20,6 +20,10 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          // Static hosting reads the catalog from this file.
+          if (fs.existsSync(distDir)) {
+            fs.copyFileSync(path.resolve(__dirname, 'data/games.json'), path.resolve(distDir, 'games.json'));
+          }
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
