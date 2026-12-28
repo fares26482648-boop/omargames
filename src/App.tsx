@@ -329,6 +329,17 @@ export default function App() {
     [effectiveGames]
   );
   const popularGames = useMemo(() => effectiveGames.filter((g) => g.isPopular), [effectiveGames]);
+  const animeGames = useMemo(
+    () =>
+      effectiveGames.filter(
+        (g) =>
+          g.edition === 'Anime & Action' ||
+          /dragon\s*ball|naruto|shinobi|one\s*punch|demon\s*hunter|talisman\s*blade|saiya|shadow\s*fighter/i.test(
+            g.name
+          )
+      ),
+    [effectiveGames]
+  );
   const racingGames = useMemo(() => effectiveGames.filter((g) => g.category === 'racing'), [effectiveGames]);
   const adventureGames = useMemo(() => effectiveGames.filter((g) => g.category === 'adventure'), [effectiveGames]);
   const actionGames = useMemo(() => effectiveGames.filter((g) => g.category === 'action'), [effectiveGames]);
@@ -658,6 +669,31 @@ export default function App() {
                         </button>
                       ))}
                     </div>
+
+                    {animeGames.length > 0 && (
+                      <GameShelf
+                        id="anime"
+                        title={
+                          lang === 'ar'
+                            ? 'ألعاب الأنمي والقتال (دراغون بول · ناروتو · وان بنش)'
+                            : 'Anime & Fighting (Dragon Ball · Naruto · One Punch)'
+                        }
+                        games={animeGames}
+                        lang={lang}
+                        favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
+                        onSelect={handleSelectGame}
+                        onToggleFavorite={toggleFavorite}
+                        onViewAll={() => {
+                          setSelectedGame(null);
+                          setSelectedFilter('all');
+                          setQuery('anime');
+                          setActiveTab('all');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        priorityCount={4}
+                      />
+                    )}
 
                     {realisticGames.length > 0 && (
                       <GameShelf
