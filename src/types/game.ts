@@ -27,6 +27,9 @@ export interface GameItem {
   isPopular: boolean;
   isGta?: boolean;
   isRealistic?: boolean;
+  isPlayStation?: boolean;
+  platform?: 'PS1' | 'PS2' | 'PSP' | 'PC' | 'Console';
+  externalOnly?: boolean;
   edition?: string;
   embedNoteAr?: string;
   embedNoteEn?: string;

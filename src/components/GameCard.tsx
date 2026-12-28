@@ -212,6 +212,12 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
               {game.name}
             </h3>
             <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              {game.platform && (
+                <>
+                  <span className="shrink-0 font-semibold text-sky-300">{game.platform}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span className="truncate">{getCategoryLabel(game.category, lang)}</span>
               {isLocked && (
                 <>
@@ -219,7 +225,7 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
                   <span className="shrink-0 font-semibold text-amber-300/90">VIP</span>
                 </>
               )}
-              {!isLocked && game.isPopular && (
+              {!isLocked && game.isPopular && !game.platform && (
                 <>
                   <span aria-hidden="true">·</span>
                   <span className="shrink-0 text-sky-300/85">{lang === 'ar' ? 'رائجة' : 'Popular'}</span>

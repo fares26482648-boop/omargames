@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import type { GameCategory, Language } from '../types/game';
 import { CATEGORY_LABELS, UI_COPY } from '../lib/i18n';
 
-export type FilterKey = 'all' | 'popular' | 'gta' | 'realistic' | GameCategory;
+export type FilterKey = 'all' | 'playstation' | 'popular' | 'gta' | 'realistic' | GameCategory;
 
 interface SearchBarAndFiltersProps {
   query: string;
@@ -17,6 +17,7 @@ interface SearchBarAndFiltersProps {
 
 const FILTER_ORDER: FilterKey[] = [
   'all',
+  'playstation',
   'realistic',
   'gta',
   'popular',
@@ -44,6 +45,7 @@ export const SearchBarAndFilters: React.FC<SearchBarAndFiltersProps> = ({
   const filterLabels = useMemo(() => {
     const map: Record<FilterKey, string> = {
       all: t.allCategories,
+      playstation: t.playstationFilter,
       realistic: t.realisticFilter,
       gta: t.gtaFilter,
       popular: t.popularOnly,

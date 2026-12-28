@@ -132,16 +132,39 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'heyitsheart.github.io',
   'xproger.github.io',
   'jcw87.github.io',
+  'crashbash.app',
+  'battlestadium.gamingretro.online',
+  'def-jam.gamingretro.online',
+  'downhilldomination.gamingretro.online',
+  'fifa13.gamingretro.online',
+  'f12006.gamingretro.online',
+  'granturismo4.gamingretro.online',
+  'residentevil4.gamingretro.online',
+  'tekken4.gamingretro.online',
+  'wwepain.gamingretro.online',
+  'smackdownvsraw.gamingretro.online',
+  'mortalkombatsm.gamingretro.online',
+  'fifa10.gamingretro.online',
+  'fifa14.gamingretro.online',
+  'midnighhtclub3.gamingretro.online',
+  'wwe2011.gamingretro.online',
+  'budokai2onlline.cc',
+  'bt4.lauta.site',
+  'soulcalibur2online.cc',
+  'outbreakweb.com',
+  'bigpicture.playtab.fun',
 ]);
 
 const ALLOWED_COVER_HOSTS = new Set([
   'img.gamemonetize.com',
   'ported2browser.com',
   'raw.githubusercontent.com',
+  'tabplaygames.com',
 ]);
 
 const ALLOWED_SOURCE_HOSTS = new Set([
   'tabplay.io',
+  'tabplaygames.com',
   'gamemonetize.com',
   'github.com',
   'pes13.optijuegos.net',
@@ -168,7 +191,7 @@ function readCatalog(): CatalogPayload {
           const s = new URL(g.sourceUrl);
           const isLocalCover =
             typeof g.coverImage === 'string' &&
-            g.coverImage.startsWith('/src/assets/images/') &&
+            (g.coverImage.startsWith('/src/assets/images/') || g.coverImage.startsWith('/covers/')) &&
             !g.coverImage.includes('..');
           const hasValidCover = isLocalCover
             ? true
@@ -339,6 +362,8 @@ async function startServer() {
           );
         } else if (category === 'realistic') {
           games = games.filter((g) => (g as GameRecord & { isRealistic?: boolean }).isRealistic);
+        } else if (category === 'playstation') {
+          games = games.filter((g) => (g as GameRecord & { isPlayStation?: boolean }).isPlayStation);
         } else {
           games = games.filter((g) => g.category === category);
         }

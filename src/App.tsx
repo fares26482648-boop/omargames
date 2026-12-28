@@ -320,6 +320,13 @@ export default function App() {
   }, [lang, syncing]);
 
   // Derived shelves
+  const playstationGames = useMemo(
+    () =>
+      effectiveGames.filter(
+        (g) => g.isPlayStation || g.platform === 'PS1' || g.platform === 'PS2' || g.platform === 'PSP'
+      ),
+    [effectiveGames]
+  );
   const gtaGames = useMemo(
     () => effectiveGames.filter((g) => g.isGta || /gta|grand theft auto/i.test(g.name)),
     [effectiveGames]
@@ -349,6 +356,15 @@ export default function App() {
     const q = deferredQuery.trim().toLowerCase();
     return effectiveGames.filter((game) => {
       if (selectedFilter === 'popular' && !game.isPopular) return false;
+      if (
+        selectedFilter === 'playstation' &&
+        !game.isPlayStation &&
+        game.platform !== 'PS1' &&
+        game.platform !== 'PS2' &&
+        game.platform !== 'PSP'
+      ) {
+        return false;
+      }
       if (selectedFilter === 'gta' && !game.isGta && !/gta|grand theft auto/i.test(game.name)) {
         return false;
       }
@@ -357,6 +373,7 @@ export default function App() {
       }
       if (
         selectedFilter !== 'all' &&
+        selectedFilter !== 'playstation' &&
         selectedFilter !== 'popular' &&
         selectedFilter !== 'gta' &&
         selectedFilter !== 'realistic' &&
@@ -371,6 +388,14 @@ export default function App() {
         catMeta?.ar.toLowerCase().includes(q) ||
         catMeta?.en.toLowerCase().includes(q) ||
         catMeta?.keywords.some((k) => k.toLowerCase().includes(q));
+      const isPsQuery = ['بلايستيشن', 'بليشتيشن', 'بليستيشن', 'سوني', 'playstation', 'ps1', 'ps2', 'psp', 'psx'].some((k) =>
+        q.includes(k)
+      );
+      const matchesPs =
+        isPsQuery &&
+        Boolean(game.isPlayStation || game.platform === 'PS1' || game.platform === 'PS2' || game.platform === 'PSP');
+      const isCrashQuery = ['كراش', 'crash', 'باش', 'bash'].some((k) => q.includes(k));
+      const matchesCrash = isCrashQuery && /crash/i.test(game.name);
       const isGtaQuery = ['جتا', 'جاتا', 'جراند', 'فايس', 'فايس سيتي', 'gta', 'vice'].some((k) =>
         q.includes(k)
       );
@@ -397,6 +422,8 @@ export default function App() {
       const matchesGranny = isGrannyQuery && /granny|horror|maze/i.test(game.name);
 
       return (
+        matchesPs ||
+        matchesCrash ||
         matchesGta ||
         matchesPes ||
         matchesFormula ||
@@ -407,6 +434,7 @@ export default function App() {
         game.name.toLowerCase().includes(q) ||
         game.genre.toLowerCase().includes(q) ||
         game.category.toLowerCase().includes(q) ||
+        (game.platform?.toLowerCase().includes(q) ?? false) ||
         game.description.toLowerCase().includes(q) ||
         game.tags.some((tag) => tag.toLowerCase().includes(q)) ||
         matchesCategoryKeyword
@@ -635,6 +663,7 @@ export default function App() {
                     <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
                       {(
                         [
+                          { key: 'playstation', label: t.playstationFilter },
                           { key: 'realistic', label: t.realisticFilter },
                           { key: 'gta', label: t.gtaFilter },
                           { key: 'popular', label: t.popularOnly },
@@ -658,6 +687,21 @@ export default function App() {
                         </button>
                       ))}
                     </div>
+
+                    {playstationGames.length > 0 && (
+                      <GameShelf
+                        id="playstation"
+                        title={t.sectionPlayStation}
+                        games={playstationGames}
+                        lang={lang}
+                        favoritesSet={favoritesSet}
+                        isGameLocked={isGameLocked}
+                        onSelect={handleSelectGame}
+                        onToggleFavorite={toggleFavorite}
+                        onViewAll={() => handleViewCategory('playstation')}
+                        priorityCount={6}
+                      />
+                    )}
 
                     {realisticGames.length > 0 && (
                       <GameShelf
@@ -839,6 +883,8 @@ export default function App() {
                       <h1 className="text-2xl font-bold text-white sm:text-3xl">
                         {selectedFilter === 'popular'
                           ? t.sectionPopular
+                          : selectedFilter === 'playstation'
+                          ? t.sectionPlayStation
                           : selectedFilter === 'realistic'
                           ? t.sectionRealistic
                           : selectedFilter === 'gta'

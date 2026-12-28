@@ -1,6 +1,6 @@
 import type { GameCategory } from './game';
 
-export const ADMIN_BOOTSTRAP_EMAIL = 'hazataame@gmail.com';
+export const ADMIN_BOOTSTRAP_EMAIL = 'tfg83465@gmail.com';
 
 export interface UserProfile {
   uid: string;

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Crown,
+  ExternalLink,
   Eye,
   EyeOff,
   Heart,
@@ -134,8 +135,10 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
 
   const isExpanded = isPlaying && focusMode;
   const isGamepadPort =
-    game.edition === 'Browser Port' || game.edition === 'WebGL Port';
-  const controlBadgeLabel = isGamepadPort
+    game.edition === 'Browser Port' || game.edition === 'WebGL Port' || Boolean(game.isPlayStation);
+  const controlBadgeLabel = game.externalOnly
+    ? t.hostRestrictedLabel
+    : isGamepadPort
     ? lang === 'ar'
       ? 'يد تحكم / كيبورد'
       : 'Gamepad / Keyboard'
@@ -252,6 +255,7 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-6 text-center">
               <div className="hero-text-enter space-y-2 max-w-2xl">
                 <p className={`text-xs font-semibold sm:text-sm ${isGamepadPort ? 'text-amber-300' : 'text-sky-300'}`}>
+                  {game.platform ? `${game.platform} · ` : ''}
                   {getCategoryLabel(game.category, lang)} · {controlBadgeLabel}
                 </p>
                 <h1
@@ -275,6 +279,22 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
                       : `Subscribe to Play (${subscriptionPriceEgp} EGP / week)`}
                   </span>
                 </button>
+              ) : game.externalOnly ? (
+                <div className="flex flex-col items-center gap-3">
+                  <a
+                    href={game.embedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onLaunchStarted(game.slug)}
+                    className="btn-cinematic flex min-h-[58px] items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 px-8 text-base font-bold text-white shadow-[0_14px_45px_-8px_rgba(56,189,248,0.75)] transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:text-lg"
+                  >
+                    <ExternalLink className="h-5 w-5" />
+                    <span>{t.openHostDirect}</span>
+                  </a>
+                  <p className="max-w-md text-xs font-medium text-amber-200/90">
+                    {t.externalOnly}
+                  </p>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -397,7 +417,32 @@ export const GamePlayerView: React.FC<GamePlayerViewProps> = ({
                 </div>
               </dl>
 
-              {!isPlaying && (
+              {!isPlaying && !isLocked && game.externalOnly && (
+                <div className="space-y-2">
+                  <a
+                    href={game.embedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onLaunchStarted(game.slug)}
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-purple-600 text-sm font-bold text-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                  >
+                    <ExternalLink className="h-4.5 w-4.5" />
+                    <span>{t.openHostDirect}</span>
+                  </a>
+                  {game.sourceUrl.includes('tabplaygames.com') && (
+                    <a
+                      href={game.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-slate-400/20 bg-[#0c1224] text-xs font-semibold text-slate-200 transition-colors hover:border-sky-400/40 hover:text-white"
+                    >
+                      <span>{t.openOnSource}</span>
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {!isPlaying && !game.externalOnly && (
                 <button
                   type="button"
                   onClick={handleStartGame}
