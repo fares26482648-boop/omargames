@@ -1,0 +1,286 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-arabic: "Cairo", system-ui, -apple-system, sans-serif;
+  --font-display: "Outfit", "Cairo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --canvas: #04060d;
+  --surface: rgba(10, 16, 33, 0.72);
+  --surface-raised: rgba(16, 25, 48, 0.82);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-accent: rgba(56, 189, 248, 0.42);
+  --neon-blue: #38bdf8;
+  --neon-purple: #a855f7;
+  --text-primary: #f1f5ff;
+  --text-secondary: #a2b0cf;
+}
+
+html {
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-arabic);
+  scroll-behavior: smooth;
+}
+
+html[lang="en"] {
+  font-family: var(--font-display);
+}
+
+body {
+  background-color: var(--canvas);
+  min-height: 100svh;
+  overflow-x: hidden;
+}
+
+/* Smooth horizontal shelves with clean hidden scrollbars */
+.shelf-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.shelf-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* === CINEMATIC BACKDROP MOTION === */
+@keyframes arena-drift {
+  0% {
+    transform: translate3d(-2%, -1.5%, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(1.5%, 1%, 0) scale(1.09);
+  }
+  100% {
+    transform: translate3d(-2%, -1.5%, 0) scale(1.03);
+  }
+}
+
+@keyframes beam-breathe-blue {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.82;
+    transform: translate3d(4%, 3%, 0) scale(1.12);
+  }
+}
+
+@keyframes beam-breathe-purple {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate3d(-4%, -3%, 0) scale(0.96);
+  }
+}
+
+@keyframes beam-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.arena-drift {
+  animation: arena-drift 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.arena-beam-blue {
+  animation: beam-breathe-blue 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.arena-beam-purple {
+  animation: beam-breathe-purple 17s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.arena-beam-sweep {
+  animation: beam-sweep 13s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* === UI ENTRANCE & HERO MOTION === */
+@keyframes hero-image-reveal {
+  0% {
+    opacity: 0.25;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-text-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes shelf-rise-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-image-enter {
+  animation: hero-image-reveal 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-text-enter {
+  animation: hero-text-rise 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.shelf-enter {
+  animation: shelf-rise-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.progress-bar-run {
+  transform-origin: left center;
+  animation: progress-fill 6500ms linear forwards;
+}
+
+html[dir="rtl"] .progress-bar-run {
+  transform-origin: right center;
+}
+
+/* === SPECULAR GLASS CTA BUTTON === */
+.btn-cinematic {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-cinematic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.32) 48%,
+    transparent 76%
+  );
+  transform: translate3d(-130%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-cinematic:hover::after {
+  transform: translate3d(130%, 0, 0);
+}
+
+/* === 3D PERSPECTIVE TILT CARD WITH SPECULAR GLARE === */
+.card-3d-stage {
+  perspective: 1050px;
+}
+
+.card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease,
+    background-color 220ms ease;
+  will-change: transform;
+}
+
+.card-3d-glare {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.16),
+    rgba(56, 189, 248, 0.08) 38%,
+    transparent 70%
+  );
+}
+
+.card-3d:active {
+  transform: scale(0.978) translateZ(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-3d:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    box-shadow:
+      0 22px 48px -18px rgba(0, 0, 0, 0.85),
+      0 0 0 1px rgba(56, 189, 248, 0.25),
+      0 0 34px -8px rgba(168, 85, 247, 0.48),
+      0 0 18px -6px rgba(56, 189, 248, 0.32);
+  }
+}
+
+/* Frosted obsidian surface utility */
+.glass-panel {
+  background: linear-gradient(155deg, rgba(16, 24, 48, 0.72), rgba(7, 11, 24, 0.82));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .arena-drift,
+  .arena-beam-blue,
+  .arena-beam-purple,
+  .arena-beam-sweep,
+  .hero-image-enter,
+  .hero-text-enter,
+  .shelf-enter,
+  .progress-bar-run {
+    animation: none !important;
+  }
+  .card-3d,
+  .card-3d:hover,
+  .card-3d:active,
+  .btn-cinematic::after {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* Safe-area padding helper for Android gesture bars */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

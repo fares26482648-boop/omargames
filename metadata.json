@@ -1,0 +1,6 @@
+{
+  "name": "TabPlay Game Center – مركز ألعاب تاب بلاي",
+  "description": "منصة ألعاب سحابية متكاملة تضم 100 لعبة حقيقية قابلة للتشغيل مباشرة من مكتبة TabPlay.io مع واجهة عربية وإنجليزية وبحث فوري ووضع ملء الشاشة.",
+  "requestFramePermissions": ["fullscreen"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
