@@ -27,17 +27,40 @@ const AdminDashboard = lazy(() =>
 
 const PAGE_BATCH_SIZE = 20;
 
+function resolveLocalAssetUrl(url: string): string {
+  if (!url) return url;
+  if (url.startsWith('/covers/') || url.startsWith('/src/assets/')) {
+    return `${import.meta.env.BASE_URL}${url.slice(1)}`;
+  }
+  return url;
+}
+
+function normalizeCatalogAssets(data: GamesCatalogResponse): GamesCatalogResponse {
+  return {
+    ...data,
+    games: Array.isArray(data.games)
+      ? data.games.map((g) => ({
+          ...g,
+          coverImage: resolveLocalAssetUrl(g.coverImage),
+          thumbnailImage: resolveLocalAssetUrl(g.thumbnailImage),
+        }))
+      : [],
+  };
+}
+
 // Static hosting (GitHub Pages) has no API server, so fall back to the bundled catalog file.
 async function loadCatalog(): Promise<GamesCatalogResponse> {
-  try {
-    const res = await fetch('/api/games');
-    if (res.ok) return (await res.json()) as GamesCatalogResponse;
-  } catch {
-    // no server available
+  if (import.meta.env.BASE_URL === '/') {
+    try {
+      const res = await fetch('/api/games');
+      if (res.ok) return normalizeCatalogAssets((await res.json()) as GamesCatalogResponse);
+    } catch {
+      // no server available
+    }
   }
   const res = await fetch(`${import.meta.env.BASE_URL}games.json`);
   if (!res.ok) throw new Error('HTTP error');
-  return (await res.json()) as GamesCatalogResponse;
+  return normalizeCatalogAssets((await res.json()) as GamesCatalogResponse);
 }
 
 export default function App() {
